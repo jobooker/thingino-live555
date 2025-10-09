@@ -1283,7 +1283,7 @@ void SubsessionIOState::processOpusOggPage(unsigned char* data, unsigned size, s
 
   if (size < 27) return; // invalid
   unsigned char pageSegments = data[26];
-  if (27 + pageSegments > size) return; // invalid
+  if (27u + pageSegments > size) return; // invalid
   unsigned payloadStart = 27 + pageSegments;
   unsigned payloadPos = payloadStart;
   for (unsigned i = 0; i < pageSegments; ++i) {

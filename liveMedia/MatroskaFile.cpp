@@ -711,7 +711,7 @@ FileSink* MatroskaFile::createFileSinkForTrackNumber(unsigned trackNumber, char 
 	= new char[(sps_base64 == NULL ? 0 : strlen(sps_base64)) +
 		   (pps_base64 == NULL ? 0 : strlen(pps_base64)) +
 		   10 /*more than enough space*/];
-      sprintf(sPropParameterSetsStr, "%s,%s", sps_base64, pps_base64);
+      sprintf(sPropParameterSetsStr, "%s,%s", sps_base64 ? sps_base64 : "", pps_base64 ? pps_base64 : "");
       delete[] sps_base64; delete[] pps_base64;
 
       result = H264VideoFileSink::createNew(envir(), fileName,

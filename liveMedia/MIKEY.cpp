@@ -158,7 +158,7 @@ void MIKEYState::setROC(u_int32_t roc) {
     if (dataSize < 10) break;
     u_int8_t numCryptoSessions = data[8];
 
-    if (numCryptoSessions == 0 || dataSize < 10 + numCryptoSessions*(1+4+4)) break;
+    if (numCryptoSessions == 0 || dataSize < 10u + (unsigned)numCryptoSessions*(1+4+4)) break;
     u_int8_t* rocPtr = &data[10 + (1+4)];
     rocPtr[0] = roc>>24;
     rocPtr[1] = roc>>16;

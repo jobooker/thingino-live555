@@ -97,11 +97,11 @@ void FileSink::addData(unsigned char const* data, unsigned dataSize,
 	presentationTime.tv_sec == fPrevPresentationTime.tv_sec) {
       // The presentation time is unchanged from the previous frame, so we add a 'counter'
       // suffix to the file name, to distinguish them:
-      sprintf(fPerFrameFileNameBuffer, "%s-%lu.%06lu-%u", fPerFrameFileNamePrefix,
-	      presentationTime.tv_sec, presentationTime.tv_usec, ++fSamePresentationTimeCounter);
+      sprintf(fPerFrameFileNameBuffer, "%s-%lld.%06lld-%u", fPerFrameFileNamePrefix,
+	      (long long)presentationTime.tv_sec, (long long)presentationTime.tv_usec, ++fSamePresentationTimeCounter);
     } else {
-      sprintf(fPerFrameFileNameBuffer, "%s-%lu.%06lu", fPerFrameFileNamePrefix,
-	      presentationTime.tv_sec, presentationTime.tv_usec);
+      sprintf(fPerFrameFileNameBuffer, "%s-%lld.%06lld", fPerFrameFileNamePrefix,
+	      (long long)presentationTime.tv_sec, (long long)presentationTime.tv_usec);
       fPrevPresentationTime = presentationTime; // for next time
       fSamePresentationTimeCounter = 0; // for next time
     }

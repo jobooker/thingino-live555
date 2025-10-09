@@ -33,6 +33,7 @@ Locale::Locale(char const* newLocale, LocaleCategory category) {
   fLocale = newlocale(categoryMask, newLocale, NULL);
   fPrevLocale = uselocale(fLocale);
 #else
+  fCategoryNum = LC_ALL;
   switch (category) {
     case All: { fCategoryNum = LC_ALL; break; }
     case Numeric: { fCategoryNum = LC_NUMERIC; break; }
@@ -51,6 +52,7 @@ Locale::~Locale() {
     freelocale(fLocale);
   }
 #else
+  fCategoryNum = LC_ALL;
   if (fPrevLocale != NULL) {
     setlocale(fCategoryNum, fPrevLocale);
     delete[] fPrevLocale;

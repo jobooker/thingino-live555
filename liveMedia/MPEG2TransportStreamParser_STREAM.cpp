@@ -248,7 +248,7 @@ unsigned MPEG2TransportStreamParser
 
       // Make sure that the number of header bytes parsed is consistent with "PES_header_data_length"
       // (and skip over any remasining 'stuffing' bytes):
-      if (curOffset() - startPos > 9 + PES_header_data_length) {
+      if ((curOffset() - startPos) > 9u + (unsigned)PES_header_data_length) {
 #ifdef DEBUG_ERRORS
 	fprintf(stderr, "MPEG2TransportStreamParser::parsePESHeader(0x%02x, %d): Error: Parsed %d PES header bytes; expected %d (based on \"PES_header_data_length\": %d)\n",
 		pidState->PID, numDataBytes, curOffset() - startPos, 9 + PES_header_data_length,
@@ -256,7 +256,7 @@ unsigned MPEG2TransportStreamParser
 #endif
 	break;
       }
-      skipBytes(9 + PES_header_data_length - (curOffset() - startPos)); // >= 0
+      skipBytes(9u + (unsigned)PES_header_data_length - (curOffset() - startPos)); // >= 0
     }
 
     unsigned PESHeaderSize = curOffset() - startPos;

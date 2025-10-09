@@ -347,12 +347,12 @@ static Boolean parseVorbisSetup_codebook(LEBitVector& bv) {
       if (sparse) {
 	unsigned flag = bv.getBits(1);
 	if (flag) {
-	  codewordLength = bv.getBits(5) + 1;
+	  codewordLength = bv.getBits(5) + 1; (void)codewordLength;
 	} else {
-	  codewordLength = 0;
+	  codewordLength = 0; (void)codewordLength;
 	}
       } else {
-	codewordLength = bv.getBits(5) + 1;
+	codewordLength = bv.getBits(5) + 1; (void)codewordLength;
       }
 #ifdef DEBUG_SETUP_HEADER
       fprintf(stderr, "\t\t\t\tcodeword length[%d]:\t%d\n", i, codewordLength);
