@@ -77,29 +77,29 @@ VorbisAudioRTPSink
     // Get the 'bitrate' values from this header, and use them to set our estimated bitrate:
     u_int32_t val;
     u_int8_t* p;
-    
+
     p = &identificationHeader[16];
     val = ((p[3]*256 + p[2])*256 + p[1])*256 + p[0]; // i.e., little-endian
     int bitrate_maximum = (int)val;
     if (bitrate_maximum < 0) bitrate_maximum = 0;
-    
+
     p = &identificationHeader[20];
     val = ((p[3]*256 + p[2])*256 + p[1])*256 + p[0]; // i.e., little-endian
     int bitrate_nominal = (int)val;
     if (bitrate_nominal < 0) bitrate_nominal = 0;
-    
+
     p = &identificationHeader[24];
     val = ((p[3]*256 + p[2])*256 + p[1])*256 + p[0]; // i.e., little-endian
     int bitrate_minimum = (int)val;
     if (bitrate_minimum < 0) bitrate_minimum = 0;
-    
+
     int bitrate
       = bitrate_nominal > 0 ? bitrate_nominal
       : bitrate_maximum > 0 ? bitrate_maximum
       : bitrate_minimum > 0 ? bitrate_minimum : 0;
     if (bitrate > 0) estimatedBitrate() = ((unsigned)bitrate)/1000;
   }
-  
+
   // Generate a 'config' string from the supplied configuration headers:
   char* base64PackedHeaders
     = generateVorbisOrTheoraConfigStr(identificationHeader, identificationHeaderSize,
@@ -107,7 +107,7 @@ VorbisAudioRTPSink
 				      setupHeader, setupHeaderSize,
 				      identField);
   if (base64PackedHeaders == NULL) return;
-  
+
   // Then use this 'config' string to construct our "a=fmtp:" SDP line:
   unsigned fmtpSDPLineMaxSize = 50 + strlen(base64PackedHeaders); // 50 => more than enough space
   fFmtpSDPLine = new char[fmtpSDPLineMaxSize];
@@ -259,10 +259,10 @@ char* generateVorbisOrTheoraConfigStr(u_int8_t* identificationHeader, unsigned i
   if (commentHeader != NULL) { memmove(p, commentHeader, commentHeaderSize); }
   p += commentHeaderSize;
   if (setupHeader != NULL) memmove(p, setupHeader, setupHeaderSize);
-  
+
   // Having set up the 'packed configuration headers', Base-64-encode this, for our result:
   char* base64PackedHeaders = base64Encode((char const*)packedHeaders, packedHeadersSize);
   delete[] packedHeaders;
-  
+
   return base64PackedHeaders;
 }

@@ -241,7 +241,7 @@ void RTCPInstance::noteArrivingRR(struct sockaddr_storage const& fromAddressAndP
       }
     }
   }
-  
+
   // General RR handler:
   if (fRRHandlerTask != NULL) (*fRRHandlerTask)(fRRHandlerClientData);
 }
@@ -457,7 +457,7 @@ void RTCPInstance::incomingReportHandler1() {
     if (packetReadWasIncomplete) {
       fNumBytesAlreadyRead += numBytesRead;
       return; // more reads are needed to get the entire packet
-    } else { // normal case: We've read the entire packet 
+    } else { // normal case: We've read the entire packet
       packetSize = fNumBytesAlreadyRead + numBytesRead;
       fNumBytesAlreadyRead = 0; // for next time
     }
@@ -1203,7 +1203,7 @@ void RTCPInstance::addBYE(char const* reason) {
     unsigned const reasonLength = strlen(reason);
     reasonLength8Bits = reasonLength < 0xFF ? (u_int8_t)reasonLength : 0xFF;
     unsigned numExtraWords = ((1/*reason length field*/+reasonLength8Bits)+3)/4;
-    
+
     num32BitWords += numExtraWords;
   }
   rtcpHdr |= (num32BitWords-1); // length field

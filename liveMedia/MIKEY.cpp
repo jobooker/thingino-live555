@@ -132,7 +132,7 @@ u_int8_t* MIKEYState::generateMessage(unsigned& messageSize) const {
   messageSize = fTotalPayloadByteCount;
   u_int8_t* resultMessage = new u_int8_t[messageSize];
   u_int8_t* p = resultMessage;
-  
+
   for (MIKEYPayload* payload = fHeaderPayload; payload != NULL; payload = payload->next()) {
     if (payload->data() == NULL) continue;
 
@@ -153,7 +153,7 @@ void MIKEYState::setROC(u_int32_t roc) {
 
   u_int8_t* data = payload->data();
   unsigned dataSize = payload->dataSize();
-  
+
   do {
     if (dataSize < 10) break;
     u_int8_t numCryptoSessions = data[8];
@@ -181,7 +181,7 @@ MIKEYState::MIKEYState(u_int8_t const* messageToParse, unsigned messageSize, Boo
   u_int8_t const* ptr = messageToParse;
   u_int8_t const* const endPtr = messageToParse + messageSize;
   u_int8_t nextPayloadType;
-  
+
   if (!parseHDRPayload(ptr, endPtr, nextPayloadType)) return;
 
   // Then parse each subsequent payload that we see:
@@ -223,7 +223,7 @@ Boolean MIKEYState
 
     addNewPayload(new MIKEYPayload(*this, HDR, ptr, payloadSize));
     ptr += payloadSize;
-    
+
     return True;
   } while (0);
 
@@ -384,7 +384,7 @@ Boolean MIKEYState
 	      break;
 	    }
 	    default: { // a policy type that we don't handle; still OK
-	      policyIsOK = True;	
+	      policyIsOK = True;
 	      break;
 	    }
 	  }
@@ -415,13 +415,13 @@ Boolean MIKEYState
 	  u_int8_t const* subPtr = ptr;
 	  if (encrDataLen < 4) break; // not enough space
 	  ++subPtr; // skip over the "Next payload" field
-	  
+
 	  // Check the "Type" and "KV" fields; we support only TEK and SPI/MKI
 	      // Note: This means that we'll reject the "a=key-mgmt" SDP MIKEY data from
 	      //   an Axis camera, because that doesn't specify SPI/MKI.  But that's what
 	      //   we want, because the Axis camera's "a=key-mgmt" SDP MIKEY data is meant
 	      //   to be ignored by clients.
-	  if (*subPtr++ != ((2<<4)|1)) break; // Type 2 (TEK) | KV 1 (SPI/MKI) 
+	  if (*subPtr++ != ((2<<4)|1)) break; // Type 2 (TEK) | KV 1 (SPI/MKI)
 	  u_int16_t keyDataLen = get2Bytes(subPtr);
 	  // The key data length must be 30 (encryption key length (16) + salt length (14)):
 	  if (keyDataLen != 30) break;
@@ -460,10 +460,10 @@ Boolean MIKEYState
       }
     }
     if (!parseSucceeded) break;
-    
+
     addNewPayload(new MIKEYPayload(*this, ourPayloadType, payloadStart, payloadSize));
     ptr = payloadStart + payloadSize;
-    
+
     return True;
   } while (0);
 
@@ -583,7 +583,7 @@ MIKEYPayload
 	// Key data:
 	memcpy(p, fOurMIKEYState.keyData(), keyDataLen);
 	p += keyDataLen;
-	
+
 	{ // KV data (for SPI/MKI) (RFC 3830, section 6.14):
 	  *p++ = 4; // SPI/MKI Length
 	  addWord(p, fOurMIKEYState.MKI());
@@ -621,7 +621,7 @@ void MIKEYPayload::setNextPayload(MIKEYPayload* nextPayload) {
 
   // We also need to set the 'next payload type' field in our data:
   u_int8_t nextPayloadType = nextPayload->fPayloadType;
-  
+
   switch (fPayloadType) {
     case HDR: {
       fData[2] = nextPayloadType;
