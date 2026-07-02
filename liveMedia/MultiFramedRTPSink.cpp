@@ -52,7 +52,8 @@ MultiFramedRTPSink::MultiFramedRTPSink(UsageEnvironment& env,
   : RTPSink(env, rtpGS, rtpPayloadType, rtpTimestampFrequency,
 	    rtpPayloadFormatName, numChannels),
     fOutBuf(NULL), fCurFragmentationOffset(0), fPreviousFrameEndedFragmentation(False),
-    fOnSendErrorFunc(NULL), fOnSendErrorData(NULL) {
+    fOnSendErrorFunc(NULL), fOnSendErrorData(NULL),
+    fD1Suppressing(False), fD1SuppressTS(0), fD1PrevTS(0), fD1HavePrevTS(False) {
   setPacketSizes((RTP_PAYLOAD_PREFERRED_SIZE), (RTP_PAYLOAD_MAX_SIZE));
 }
 
@@ -364,12 +365,36 @@ Boolean MultiFramedRTPSink::isTooBigForAPacket(unsigned numBytes) const {
 
 #define MAX_UDP_PACKET_SIZE 65536
 
+// D1 safety-net: optional hooks, set by the application (e.g. prudynt).
+// live555_d1DropHook fires once per suppressed access unit (so the app can force an
+// IDR to recover fast). live555_d1AuHeadroom (bytes) enables the up-front gate: if a
+// new AU starts while any TCP send buffer has less than this much free space, drop
+// the WHOLE AU cleanly rather than risk losing a fragment mid-frame.
+extern "C" {
+  void (*live555_d1DropHook)(unsigned rtpTimestamp) = NULL;
+  unsigned live555_d1AuHeadroom = 0;
+}
+
 void MultiFramedRTPSink::sendPacketIfNecessary() {
   if (fNumFramesUsedSoFar > 0) {
+    // D1 safety-net bookkeeping: detect access-unit boundaries by RTP-timestamp change.
+    Boolean d1NewAU = !fD1HavePrevTS || fCurrentTimestamp != fD1PrevTS;
+    fD1HavePrevTS = True; fD1PrevTS = fCurrentTimestamp;
+    if (fD1Suppressing && d1NewAU) fD1Suppressing = False; // new AU: resume sending
+    if (!fD1Suppressing && d1NewAU && live555_d1AuHeadroom > 0
+	&& fRTPInterface.tcpHeadroomBelow(live555_d1AuHeadroom)) {
+      // Up-front gate: outbox nearly full -> this AU probably can't be sent whole.
+      // Drop ALL of it (clean, detectable loss) instead of part of it (corruption).
+      fD1Suppressing = True; fD1SuppressTS = fCurrentTimestamp;
+      if (live555_d1DropHook != NULL) (*live555_d1DropHook)(fCurrentTimestamp);
+    }
+    Boolean d1SkipSend = fD1Suppressing && fCurrentTimestamp == fD1SuppressTS;
+
     // Send the packet:
 #ifdef TEST_LOSS
     if ((our_random()%10) != 0) // simulate 10% packet loss #####
 #endif
+    if (!d1SkipSend) {
       if (fCrypto != NULL) { // Encrypt/tag the data before sending it:
 #ifndef NO_OPENSSL
 	// Hack: Because the MKI + authentication tag at the end of the packet would
@@ -388,6 +413,9 @@ void MultiFramedRTPSink::sendPacketIfNecessary() {
 	  if (!fRTPInterface.sendPacket(packet, newPacketSize)) {
 	    // if failure handler has been specified, call it
 	    if (fOnSendErrorFunc != NULL) (*fOnSendErrorFunc)(fOnSendErrorData);
+	    // D1 safety-net: a packet of this AU was dropped -> suppress the rest of the AU
+	    fD1Suppressing = True; fD1SuppressTS = fCurrentTimestamp;
+	    if (live555_d1DropHook != NULL) (*live555_d1DropHook)(fCurrentTimestamp);
 	  }
 	}
 #endif
@@ -395,8 +423,15 @@ void MultiFramedRTPSink::sendPacketIfNecessary() {
 	if (!fRTPInterface.sendPacket(fOutBuf->packet(), fOutBuf->curPacketSize())) {
 	  // if failure handler has been specified, call it
 	  if (fOnSendErrorFunc != NULL) (*fOnSendErrorFunc)(fOnSendErrorData);
+	  // D1 safety-net: a packet of this AU was dropped (send-buffer full/EAGAIN) ->
+	  // suppress the REST of this AU so no further partial-frame data hits the wire.
+	  // Sequence numbers keep advancing for suppressed packets, so the receiver sees
+	  // an honest, detectable gap (same as network loss) instead of silent corruption.
+	  fD1Suppressing = True; fD1SuppressTS = fCurrentTimestamp;
+	  if (live555_d1DropHook != NULL) (*live555_d1DropHook)(fCurrentTimestamp);
 	}
       }
+    } // !d1SkipSend
     ++fPacketCount;
     fTotalOctetCount += fOutBuf->curPacketSize();
     fOctetCount += fOutBuf->curPacketSize()

@@ -23,6 +23,11 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #include "RTPInterface.hh"
 #include <GroupsockHelper.hh>
 #include <stdio.h>
+#include <stdlib.h>
+#ifdef __linux__
+#include <sys/ioctl.h>
+#include <linux/sockios.h>
+#endif
 
 ////////// Helper Functions - Definition //////////
 
@@ -173,6 +178,23 @@ void RTPInterface::addStreamSocket(int sockNum, unsigned char streamChannelId,
 
   fTCPStreams = new tcpStreamRecord(sockNum, streamChannelId, tlsState, fTCPStreams);
 
+  // D1 fix: enlarge THIS socket's send buffer. For RTP-over-TCP the data flows over the
+  // RTSP client socket, not the RTP groupsock — "increaseSendBufferTo(rtpGroupsock)" never
+  // touches it, so with the kernel default (~160KB ≈ one keyframe) the buffer fills during
+  // send-stalls and sendRTPorRTCPPacketOverTCP() silently drops packets on EAGAIN.
+  // (setsockopt is clamped by net.core.wmem_max — raise that at boot too.)
+  {
+    char const* sz = getenv("PRUDYNT_TCP_SNDBUF");
+    if (sz != NULL) {
+      int req = atoi(sz);
+      int cur = 0;
+      SOCKLEN_T curLen = sizeof cur;
+      if (getsockopt(sockNum, SOL_SOCKET, SO_SNDBUF, (char*)&cur, &curLen) < 0) cur = 0;
+      // getsockopt reports the kernel-doubled value; only grow, never shrink.
+      if (req > cur/2) increaseSendBufferTo(envir(), sockNum, (unsigned)req);
+    }
+  }
+
   // Also, make sure this new socket is set up for receiving RTP/RTCP-over-TCP:
   SocketDescriptor* socketDescriptor = lookupSocketDescriptor(envir(), sockNum, tlsState);
   socketDescriptor->registerRTPInterface(streamChannelId, this);
@@ -228,6 +250,25 @@ void RTPInterface::setServerRequestAlternativeByteHandler(UsageEnvironment& env,
 
 void RTPInterface::clearServerRequestAlternativeByteHandler(UsageEnvironment& env, int socketNum) {
   setServerRequestAlternativeByteHandler(env, socketNum, NULL, NULL);
+}
+
+Boolean RTPInterface::tcpHeadroomBelow(unsigned bytes) {
+  // D1 safety-net helper: True if ANY of our TCP stream sockets has less than "bytes"
+  // of free send-buffer space. Used to drop a whole access unit up-front (clean loss)
+  // instead of losing a fragment mid-frame (corruption). Conservative: getsockopt
+  // reports the kernel-doubled SO_SNDBUF, so treat usable capacity as half of it.
+  if (bytes == 0 || fTCPStreams == NULL) return False;
+#ifdef __linux__
+  for (tcpStreamRecord* s = fTCPStreams; s != NULL; s = s->fNext) {
+    int queued = 0;
+    if (ioctl(s->fStreamSocketNum, SIOCOUTQ, &queued) < 0) continue;
+    int sndbuf = 0;
+    SOCKLEN_T len = sizeof sndbuf;
+    if (getsockopt(s->fStreamSocketNum, SOL_SOCKET, SO_SNDBUF, (char*)&sndbuf, &len) < 0) continue;
+    if ((sndbuf/2) - queued < (int)bytes) return True;
+  }
+#endif
+  return False;
 }
 
 Boolean RTPInterface::sendPacket(unsigned char* packet, unsigned packetSize) {

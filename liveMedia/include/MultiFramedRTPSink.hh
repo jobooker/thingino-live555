@@ -118,6 +118,14 @@ private:
 private:
   OutPacketBuffer* fOutBuf;
 
+  // D1 safety-net: if any packet of an access unit can't be sent (EAGAIN drop),
+  // suppress the REST of that AU so no partial frame reaches the wire; also used
+  // by the up-front headroom gate to drop a whole AU cleanly before sending any of it.
+  Boolean fD1Suppressing;
+  u_int32_t fD1SuppressTS;   // RTP timestamp of the AU being suppressed
+  u_int32_t fD1PrevTS;       // RTP timestamp of the previous packet (AU-start detection)
+  Boolean fD1HavePrevTS;
+
   Boolean fNoFramesLeft;
   unsigned fNumFramesUsedSoFar;
   unsigned fCurFragmentationOffset;

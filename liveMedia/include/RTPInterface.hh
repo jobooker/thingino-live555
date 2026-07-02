@@ -58,6 +58,8 @@ public:
   static void clearServerRequestAlternativeByteHandler(UsageEnvironment& env, int socketNum);
 
   Boolean sendPacket(unsigned char* packet, unsigned packetSize);
+  Boolean tcpHeadroomBelow(unsigned bytes);
+      // D1 safety-net: does any TCP stream socket have < "bytes" of free send-buffer?
   void startNetworkReading(TaskScheduler::BackgroundHandlerProc*
                            handlerProc);
   Boolean handleRead(unsigned char* buffer, unsigned bufferMaxSize,
